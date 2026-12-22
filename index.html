@@ -27,6 +27,12 @@
   .row { display:flex; justify-content:space-between; gap:12px; padding:10px 0; border-bottom:1px solid var(--line); }
   .row span:first-child { color:var(--muted); }
   .row span:last-child { text-align:right; font-weight:600; }
+  .status h2 { margin-bottom:6px; }
+  .status .big { font:600 26px ui-monospace, Menlo, monospace; color:var(--navy); margin:6px 0 2px; letter-spacing:1px; }
+  .status .bar { height:10px; background:#e6ebf4; border-radius:6px; overflow:hidden; margin:10px 0 6px; }
+  .status .bar i { display:block; height:100%; background:var(--gold); border-radius:6px; transition:width .6s; }
+  .status .sub { color:var(--muted); font-size:14px; margin:0; }
+  .status.done .big { color:var(--muted); font-size:20px; }
   .logos:empty { display:none; }
   .logos { display:flex; justify-content:center; align-items:center; gap:16px; margin-bottom:14px; }
   .logos img { width:88px; height:88px; object-fit:contain; background:#fff; border-radius:50%; padding:4px; }
@@ -61,7 +67,7 @@ if(!(window.google&&google.script&&google.script.run)){
 </script>
 <script>
 var ABSTAIN='__ABSTAIN__', YES='__YES__', NO='__NO__';
-var app=document.getElementById('app'), code='', data=null, picks=[];
+var app=document.getElementById('app'), code='', data=null, picks=[], ST=null, skew=0;
 
 function el(tag, props, kids){
   var e=document.createElement(tag), k;
@@ -69,7 +75,47 @@ function el(tag, props, kids){
   (kids||[]).forEach(function(c){ e.appendChild(c); });
   return e;
 }
-function show(nodes){ app.replaceChildren.apply(app, nodes); window.scrollTo(0,0); }
+function show(nodes){ app.replaceChildren.apply(app, nodes); window.scrollTo(0,0); paint(); }
+
+// ---- live count and countdown (totals only, never who or what) ----
+function fmt(ms){
+  if(ms<=0) return '0s';
+  var s=Math.floor(ms/1000), d=Math.floor(s/86400), h=Math.floor(s%86400/3600), m=Math.floor(s%3600/60); s=s%60;
+  return (d?d+'d ':'')+(d||h?h+'h ':'')+m+'m '+s+'s';
+}
+function statusCard(){ return el('div',{className:'card status'}); }
+function paint(){
+  var boxes=document.querySelectorAll('.status'); if(!boxes.length) return;
+  boxes.forEach(function(box){
+    box.className='card status';
+    if(!ST){ box.replaceChildren(el('p',{className:'sub',textContent:'Loading status...'})); return; }
+    var st=ST, kids=[], left=st.endsAt?st.endsAt-(Date.now()+skew):0, over=st.endsAt&&left<=0;
+    if(st.kind){
+      var noun=st.kind==='voting'?(st.round>1?'Run-off voting':'Voting'):'Nominations';
+      var verb=st.kind==='voting'?'voted':'nominated';
+      kids.push(el('h2',{textContent:noun+(st.kind==='voting'?' is ':' are ')+(over?'closed':'open')}));
+      if(st.endsAt){
+        if(over){ box.className+=' done'; kids.push(el('div',{className:'big',textContent:'Time is up'})); }
+        else kids.push(el('div',{className:'big',textContent:fmt(left)}));
+        kids.push(el('p',{className:'sub',textContent:(over?'Closed ':'Closes ')+new Date(st.endsAt).toLocaleString([],{weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit',timeZoneName:'short'})}));
+      }
+      var pct=st.total?Math.round(100*st.done/st.total):0;
+      kids.push(el('div',{className:'bar'},[el('i',{style:'width:'+pct+'%'})]));
+      kids.push(el('p',{className:'sub',textContent:st.done+' of '+st.total+' members have '+verb+' ('+pct+'%)'}));
+    } else {
+      box.className+=' done';
+      var msg=st.phase==='VETTING'?'Nominations are closed. The Electoral Commission is vetting candidates.':st.phase==='CLOSED'?'This election is closed. Thank you.':'Nothing is open yet.';
+      kids.push(el('p',{className:'sub',textContent:msg}));
+    }
+    box.replaceChildren.apply(box,kids);
+  });
+}
+function refreshStatus(){
+  if(document.visibilityState==='hidden') return;
+  google.script.run.withSuccessHandler(function(s){ ST=s; skew=s.now-Date.now(); paint(); }).withFailureHandler(function(){}).getStatus();
+}
+setInterval(paint,1000); setInterval(refreshStatus,30000); refreshStatus();
+document.addEventListener('visibilitychange',refreshStatus);
 function error(msg){
   var o=document.getElementById('err'); if(o) o.remove();
   app.appendChild(el('div',{id:'err',className:'err',textContent:msg}));
@@ -95,14 +141,14 @@ function home(){
       if(res.mode==='nominate') nominate(); else vote();
     },b);
   };
-  show([el('div',{className:'card'},[
+  show([statusCard(), el('div',{className:'card'},[
     el('h2',{textContent:'Enter your private election code'}), input, b,
     el('p',{className:'note',textContent:'The Electoral Commission sent this code to you by email or WhatsApp. Do not share it with anyone.'})
   ])]);
 }
 
 function nominate(){
-  var inputs=[], nodes=[el('div',{className:'card'},[
+  var inputs=[], nodes=[statusCard(), el('div',{className:'card'},[
     el('h2',{textContent:'Nominations'}),
     el('p',{className:'note',textContent:'Hello '+data.name+'. Type the full name of the person you nominate. Leave a position blank to skip it. You can submit once. Only the Electoral Commission sees your nominations.'})
   ])];
@@ -116,6 +162,7 @@ function nominate(){
     if(!names.join('')) return error('Enter at least one name.');
     call('submitNominations',[code,names],function(res){
       if(!res.ok) return error(res.msg);
+      setTimeout(refreshStatus,500);
       show([el('div',{className:'card'},[
         el('h2',{textContent:'Nominations received'}),
         el('p',{textContent:'Thank you. Keep your code. You will need it again to vote.'})
@@ -134,7 +181,7 @@ function labelFor(b, v){
 
 function vote(){
   if(picks.length!==data.ballot.length) picks=data.ballot.map(function(){ return null; });
-  var nodes=[el('div',{className:'card'},[
+  var nodes=[statusCard(), el('div',{className:'card'},[
     el('h2',{textContent:'Your ballot'}),
     el('p',{className:'note',textContent:'Hello '+data.name+'. Choose one answer for every position. Your vote is secret.'})
   ])];
@@ -158,6 +205,7 @@ function vote(){
 
 function review(){
   var card=el('div',{className:'card'},[el('h2',{textContent:'Check your choices'})]);
+  var sc=statusCard();
   data.ballot.forEach(function(b,i){
     card.appendChild(el('div',{className:'row'},[el('span',{textContent:b.p}), el('span',{textContent:labelFor(b,picks[i])})]));
   });
@@ -167,7 +215,7 @@ function review(){
   cast.onclick=function(){
     call('submitVote',[code,picks],function(res){
       if(!res.ok) return error(res.msg);
-      picks=[]; code='';
+      picks=[]; code=''; setTimeout(refreshStatus,500);
       show([el('div',{className:'card'},[
         el('h2',{textContent:'Your vote has been cast'}),
         el('p',{textContent:'This is your receipt. Screenshot it. After the election, you can check that it appears on the published list of counted ballots.'}),
@@ -176,7 +224,7 @@ function review(){
       ])]);
     },cast);
   };
-  show([card,cast,back]);
+  show([sc,card,cast,back]);
 }
 
 google.script.run.withSuccessHandler(function(b){
