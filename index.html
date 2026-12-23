@@ -33,6 +33,31 @@
   .status .bar i { display:block; height:100%; background:var(--gold); border-radius:6px; transition:width .6s; }
   .status .sub { color:var(--muted); font-size:14px; margin:0; }
   .status.done .big { color:var(--muted); font-size:20px; }
+  .qual { margin:10px 0; padding-left:2px; }
+  .qual.intro { font-weight:600; color:var(--navy); }
+  .nom-list { margin:6px 0 0; padding-left:22px; }
+  .nom-list li { padding:3px 0; }
+  .stage { overflow:hidden; border-radius:14px; }
+  .slide { background:#fff; border:1px solid var(--line); border-radius:14px; padding:20px 18px; min-height:330px; animation:inR .45s ease both; }
+  .slide.back { animation-name:inL; }
+  @keyframes inR { from { opacity:0; transform:translateX(60px); } to { opacity:1; transform:none; } }
+  @keyframes inL { from { opacity:0; transform:translateX(-60px); } to { opacity:1; transform:none; } }
+  .big2 { font:700 44px/1.1 ui-monospace, Menlo, monospace; color:var(--navy); margin:14px 0 2px; }
+  .badge { display:inline-block; padding:6px 12px; border-radius:20px; font-size:14px; font-weight:600; margin-top:10px; }
+  .badge.ok { background:#dcf5e3; color:#116332; }
+  .badge.warn { background:#fdebd0; color:#8a4b08; }
+  .rbar { margin:14px 0; }
+  .rbar .top { display:flex; justify-content:space-between; gap:10px; font-weight:600; }
+  .rbar .track { height:16px; background:#e6ebf4; border-radius:9px; overflow:hidden; margin-top:5px; }
+  .rbar .fill { height:100%; width:0; background:#8da2c9; border-radius:9px; transition:width 1s cubic-bezier(.2,.8,.2,1); }
+  .rbar.win .fill { background:var(--gold); }
+  .rbar .pill { background:var(--gold); color:#1c2433; border-radius:10px; font-size:12px; padding:2px 8px; margin-left:8px; vertical-align:middle; }
+  .verdict { margin-top:16px; padding:12px; border-radius:10px; background:#f1f4f9; font-weight:600; }
+  .nav { display:flex; gap:10px; }
+  .nav button { margin-top:12px; }
+  .dots { display:flex; justify-content:center; gap:7px; margin-top:12px; }
+  .dots i { width:8px; height:8px; border-radius:50%; background:#c5cde0; transition:all .3s; }
+  .dots i.on { background:var(--navy); width:22px; border-radius:6px; }
   .logos:empty { display:none; }
   .logos { display:flex; justify-content:center; align-items:center; gap:16px; margin-bottom:14px; }
   .logos img { width:88px; height:88px; object-fit:contain; background:#fff; border-radius:50%; padding:4px; }
@@ -104,7 +129,7 @@ function paint(){
       kids.push(el('p',{className:'sub',textContent:st.done+' of '+st.total+' members have '+verb+' ('+pct+'%)'}));
     } else {
       box.className+=' done';
-      var msg=st.phase==='VETTING'?'Nominations are closed. The Electoral Commission is vetting candidates.':st.phase==='CLOSED'?'This election is closed. Thank you.':'Nothing is open yet.';
+      var msg=st.pub==='nominees'?'The shortlist of nominees is published. Enter your code below to view it.':st.pub==='results'?'The results are published. Enter your code below to view them.':st.phase==='VETTING'?'Nominations are closed. The Electoral Commission is vetting candidates.':st.phase==='CLOSED'?'Voting is closed. The Electoral Commission will publish the results soon.':'Nothing is open yet.';
       kids.push(el('p',{className:'sub',textContent:msg}));
     }
     box.replaceChildren.apply(box,kids);
@@ -138,7 +163,7 @@ function home(){
     call('signIn',[code],function(res){
       if(!res.ok) return error(res.msg);
       data=res;
-      if(res.mode==='nominate') nominate(); else vote();
+      if(res.mode==='nominate') quals(); else if(res.mode==='nominees') nominees(); else if(res.mode==='results') results(); else vote();
     },b);
   };
   show([statusCard(), el('div',{className:'card'},[
@@ -150,16 +175,17 @@ function home(){
 function nominate(){
   var inputs=[], nodes=[statusCard(), el('div',{className:'card'},[
     el('h2',{textContent:'Nominations'}),
-    el('p',{className:'note',textContent:'Hello '+data.name+'. Type the full name of the person you nominate. Leave a position blank to skip it. You can submit once. Only the Electoral Commission sees your nominations.'})
+    el('p',{className:'note',textContent:'Hello '+data.name+'. Type the full name of the person you nominate. Every position is required. You can submit once. Only the Electoral Commission sees your nominations.'})
   ])];
   data.positions.forEach(function(p){
-    var i=el('input',{type:'text',placeholder:'Full name',maxLength:100}); inputs.push(i);
+    var i=el('input',{type:'text',placeholder:'Full name (required)',maxLength:100}); inputs.push(i);
     nodes.push(el('div',{className:'card'},[el('h2',{textContent:p}), i]));
   });
   var b=el('button',{textContent:'Submit nominations'});
   b.onclick=function(){
     var names=inputs.map(function(i){ return i.value.trim(); });
-    if(!names.join('')) return error('Enter at least one name.');
+    var miss=names.indexOf('');
+    if(miss>=0){ inputs[miss].focus(); inputs[miss].scrollIntoView({block:'center'}); return error('Please nominate someone for '+data.positions[miss]+'. Every position is required.'); }
     call('submitNominations',[code,names],function(res){
       if(!res.ok) return error(res.msg);
       setTimeout(refreshStatus,500);
@@ -170,6 +196,99 @@ function nominate(){
     },b);
   };
   nodes.push(b); show(nodes);
+}
+
+function quals(){
+  var kids=[el('h2',{textContent:'Qualifications of a Guild Officer'}),
+    el('p',{className:'note',textContent:'Hello '+data.name+'. Please read these before you nominate.'})];
+  data.quals.forEach(function(t,i){ kids.push(el('p',{className:'qual'+(i===0?' intro':''),textContent:t})); });
+  var b=el('button',{textContent:'I have read this. Proceed to nominations'});
+  b.onclick=nominate;
+  show([statusCard(), el('div',{className:'card'},kids), b]);
+}
+
+function nominees(){
+  var nodes=[el('div',{className:'card'},[
+    el('h2',{textContent:'Shortlisted nominees'}),
+    el('p',{className:'note',textContent:'Hello '+data.name+'. This is the shortlist published by the Electoral Commission. Names are subject to vetting.'})
+  ])];
+  data.data.positions.forEach(function(p){
+    var ul=el('ul',{className:'nom-list'},p.names.map(function(n){ return el('li',{textContent:n}); }));
+    nodes.push(el('div',{className:'card'},[el('h2',{textContent:p.p}), p.names.length?ul:el('p',{className:'note',textContent:'To be announced.'})]));
+  });
+  show(nodes);
+}
+
+function results(){
+  var d=data.data, idx=0, timer=null, slides=[], stage=el('div',{className:'stage'}), dots=el('div',{className:'dots'});
+  slides.push(function(){
+    return el('div',{className:'slide'},[
+      el('h2',{textContent:'Election results'+(d.round>1?' (run-off round '+d.round+')':'')}),
+      el('p',{className:'note',textContent:'Hello '+data.name+'. Swipe or tap Next to see each position.'}),
+      el('div',{className:'big2',textContent:d.voted+' of '+d.total}),
+      el('p',{className:'note',textContent:'registered members voted'}),
+      el('p',{className:'note',textContent:d.ballots+' ballots counted'}),
+      el('span',{className:'badge '+(d.reconciled?'ok':'warn'),textContent:d.reconciled?'Count reconciled with turnout':'Count not reconciled'})
+    ]);
+  });
+  d.positions.forEach(function(pp){
+    slides.push(function(){
+      var tot=pp.c.reduce(function(t,x){ return t+x.v; },0), kids=[el('h2',{textContent:pp.p})];
+      if(pp.kind==='yesno') kids.push(el('p',{className:'note',textContent:pp.cand+' stood unopposed. Elected only if Yes votes exceed No votes.'}));
+      pp.c.forEach(function(x,i){
+        var pct=tot?Math.round(1000*x.v/tot)/10:0, win=x.win||(pp.kind==='yesno'&&pp.winner&&x.name==='Yes');
+        var fill=el('div',{className:'fill'});
+        fill.setAttribute('data-w',pct);
+        kids.push(el('div',{className:'rbar'+(win?' win':'')},[
+          el('div',{className:'top'},[el('span',{textContent:x.name}), el('span',{textContent:x.v+' ('+pct+'%)'})]),
+          el('div',{className:'track'},[fill])
+        ]));
+        if(win) kids[kids.length-1].querySelector('.top span').appendChild(el('span',{className:'pill',textContent:'Elected'}));
+      });
+      kids.push(el('p',{className:'note',textContent:'Abstained: '+pp.abstained}));
+      var v=pp.outcome==='ELECTED'?(pp.kind==='yesno'?pp.cand+' is elected.':pp.winner+' is elected.')
+        :pp.outcome==='NOT ELECTED'?pp.cand+' is not elected. A new round will be arranged.'
+        :pp.outcome==='TIE'?'A tie. A run-off is needed.':'No majority. A run-off is needed.';
+      kids.push(el('div',{className:'verdict',textContent:v}));
+      return el('div',{className:'slide'},kids);
+    });
+  });
+  slides.push(function(){
+    var inp=el('input',{type:'text',placeholder:'Your receipt',maxLength:12,autocomplete:'off'}), out=el('div'), b=el('button',{textContent:'Check my receipt'});
+    b.onclick=function(){
+      var r=inp.value.trim().toUpperCase().replace(/[^A-Z0-9]/g,'');
+      if(!r){ out.replaceChildren(); return; }
+      var found=(d.receipts||[]).some(function(x){ return String(x).toUpperCase()===r; });
+      out.replaceChildren(el('div',{className:'badge '+(found?'ok':'warn'),textContent:found?'Found. Your ballot was counted.':'Not found. Contact the Electoral Commission.'}));
+    };
+    return el('div',{className:'slide'},[el('h2',{textContent:'Check your receipt'}),
+      el('p',{className:'note',textContent:'Enter the receipt you were given when you voted to confirm that your ballot was counted.'}), inp, b, out]);
+  });
+  var prev=el('button',{className:'ghost',textContent:'Back'}), next=el('button',{textContent:'Next'}), play=el('button',{className:'ghost',textContent:'Auto-play'});
+  function draw(back){
+    stage.replaceChildren(slides[idx]());
+    if(back) stage.firstChild.className+=' back';
+    dots.replaceChildren.apply(dots,slides.map(function(_,i){ return el('i',{className:i===idx?'on':''}); }));
+    prev.disabled=idx===0; next.disabled=idx===slides.length-1;
+    var fills=stage.querySelectorAll('.fill');
+    requestAnimationFrame(function(){ setTimeout(function(){ fills.forEach(function(f,i){ setTimeout(function(){ f.style.width=f.getAttribute('data-w')+'%'; },i*180); }); },60); });
+  }
+  function go(n){ if(n<0||n>=slides.length) return; var back=n<idx; idx=n; draw(back); if(idx===slides.length-1) stop(); }
+  function stop(){ if(timer){ clearInterval(timer); timer=null; } play.textContent='Auto-play'; }
+  prev.onclick=function(){ stop(); go(idx-1); };
+  next.onclick=function(){ stop(); go(idx+1); };
+  play.onclick=function(){
+    if(timer) return stop();
+    if(idx===slides.length-1) go(0);
+    play.textContent='Pause';
+    timer=setInterval(function(){ go(idx+1); },6500);
+  };
+  var x0=null;
+  stage.addEventListener('touchstart',function(e){ x0=e.touches[0].clientX; },{passive:true});
+  stage.addEventListener('touchend',function(e){ if(x0===null) return; var dx=e.changedTouches[0].clientX-x0; x0=null; if(Math.abs(dx)>50){ stop(); go(idx+(dx<0?1:-1)); } });
+  document.onkeydown=function(e){ if(e.key==='ArrowRight'){ stop(); go(idx+1); } if(e.key==='ArrowLeft'){ stop(); go(idx-1); } };
+  show([stage,dots,el('div',{className:'nav'},[prev,next]),play]);
+  draw(false);
 }
 
 function labelFor(b, v){
