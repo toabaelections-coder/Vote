@@ -129,7 +129,7 @@ function paint(){
       kids.push(el('p',{className:'sub',textContent:st.done+' of '+st.total+' members have '+verb+' ('+pct+'%)'}));
     } else {
       box.className+=' done';
-      var msg=st.pub==='nominees'?'The shortlist of nominees is published. Enter your code below to view it.':st.pub==='results'?'The results are published. Enter your code below to view them.':st.phase==='VETTING'?'Nominations are closed. The Electoral Commission is vetting candidates.':st.phase==='CLOSED'?'Voting is closed. The Electoral Commission will publish the results soon.':'Nothing is open yet.';
+      var msg=st.pub==='nominees'?'The shortlist of nominees is published. Enter your code below to view it.':st.pub==='results'?'The results are published. Enter your code below to view them.':st.phase==='VETTING'?'Nominations are closed. The Electoral Committee is vetting candidates.':st.phase==='CLOSED'?'Voting is closed. The Electoral Committee will publish the results soon.':'Nothing is open yet.';
       kids.push(el('p',{className:'sub',textContent:msg}));
     }
     box.replaceChildren.apply(box,kids);
@@ -168,24 +168,23 @@ function home(){
   };
   show([statusCard(), el('div',{className:'card'},[
     el('h2',{textContent:'Enter your private election code'}), input, b,
-    el('p',{className:'note',textContent:'The Electoral Commission sent this code to you by email or WhatsApp. Do not share it with anyone.'})
+    el('p',{className:'note',textContent:'The Electoral Committee sent this code to you by email or WhatsApp. Do not share it with anyone.'})
   ])]);
 }
 
 function nominate(){
   var inputs=[], nodes=[statusCard(), el('div',{className:'card'},[
     el('h2',{textContent:'Nominations'}),
-    el('p',{className:'note',textContent:'Hello '+data.name+'. Type the full name of the person you nominate. Every position is required. You can submit once. Only the Electoral Commission sees your nominations.'})
+    el('p',{className:'note',textContent:'Hello '+data.name+'. Type the full name of the person you nominate. Leave a position blank to skip it, but name at least one person. You can submit once. Only the Electoral Committee sees your nominations.'})
   ])];
   data.positions.forEach(function(p){
-    var i=el('input',{type:'text',placeholder:'Full name (required)',maxLength:100}); inputs.push(i);
+    var i=el('input',{type:'text',placeholder:'Full name (optional)',maxLength:100}); inputs.push(i);
     nodes.push(el('div',{className:'card'},[el('h2',{textContent:p}), i]));
   });
   var b=el('button',{textContent:'Submit nominations'});
   b.onclick=function(){
     var names=inputs.map(function(i){ return i.value.trim(); });
-    var miss=names.indexOf('');
-    if(miss>=0){ inputs[miss].focus(); inputs[miss].scrollIntoView({block:'center'}); return error('Please nominate someone for '+data.positions[miss]+'. Every position is required.'); }
+    if(!names.join('')){ inputs[0].focus(); return error('Enter at least one name.'); }
     call('submitNominations',[code,names],function(res){
       if(!res.ok) return error(res.msg);
       setTimeout(refreshStatus,500);
@@ -210,7 +209,7 @@ function quals(){
 function nominees(){
   var nodes=[el('div',{className:'card'},[
     el('h2',{textContent:'Shortlisted nominees'}),
-    el('p',{className:'note',textContent:'Hello '+data.name+'. This is the shortlist published by the Electoral Commission. Names are subject to vetting.'})
+    el('p',{className:'note',textContent:'Hello '+data.name+'. This is the shortlist published by the Electoral Committee. Names are subject to vetting.'})
   ])];
   data.data.positions.forEach(function(p){
     var ul=el('ul',{className:'nom-list'},p.names.map(function(n){ return el('li',{textContent:n}); }));
@@ -259,7 +258,7 @@ function results(){
       var r=inp.value.trim().toUpperCase().replace(/[^A-Z0-9]/g,'');
       if(!r){ out.replaceChildren(); return; }
       var found=(d.receipts||[]).some(function(x){ return String(x).toUpperCase()===r; });
-      out.replaceChildren(el('div',{className:'badge '+(found?'ok':'warn'),textContent:found?'Found. Your ballot was counted.':'Not found. Contact the Electoral Commission.'}));
+      out.replaceChildren(el('div',{className:'badge '+(found?'ok':'warn'),textContent:found?'Found. Your ballot was counted.':'Not found. Contact the Electoral Committee.'}));
     };
     return el('div',{className:'slide'},[el('h2',{textContent:'Check your receipt'}),
       el('p',{className:'note',textContent:'Enter the receipt you were given when you voted to confirm that your ballot was counted.'}), inp, b, out]);
