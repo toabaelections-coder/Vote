@@ -37,7 +37,11 @@
   button.ghost { background:#fff; color:var(--navy); border:2px solid var(--navy); margin-top:14px; }
   .mem-box { margin-top:12px; border-top:1px solid #dde3ee; padding-top:10px; }
   .mem-box .note { font-size:14px; font-style:italic; margin:0 0 8px; }
-  .mem-list { margin:0; padding:0 0 0 22px; max-height:260px; overflow:auto; font-size:15px; line-height:1.7; }
+  .mem-list { margin:0; padding:8px 8px 8px 30px; max-height:260px; overflow:auto; -webkit-overflow-scrolling:touch; font-size:16px; line-height:1.8; border:1.5px solid #c9d2e3; border-radius:10px; background:#fbfcfe; }
+  .mem-list::-webkit-scrollbar { width:10px; } .mem-list::-webkit-scrollbar-thumb { background:#8d9bb8; border-radius:6px; } .mem-list::-webkit-scrollbar-track { background:#e6ebf4; }
+  .mem-nav { display:flex; gap:8px; align-items:center; margin-top:8px; }
+  .mem-nav button { flex:0 0 auto; background:#fff; color:var(--navy); border:1.5px solid var(--navy); border-radius:8px; padding:8px 14px; font-size:15px; font-weight:600; width:auto; margin:0; }
+  .mem-nav .hint { flex:1; text-align:right; font-size:13px; color:var(--muted); }
   .qual { margin:10px 0; padding-left:2px; }
   .star { color:#c0392b; font-weight:800; font-size:1.35em; line-height:1; font-style:normal; }
   .qual.fine{font-size:13px;font-style:italic;color:#5b6678;margin-top:16px;border-top:1px solid #dde3ee;padding-top:12px}
@@ -189,9 +193,21 @@ function nominate(){
       el('p',{className:'note',textContent:'This is the full list of YPG members on file. It does not take the age limit into account, so being on this list does not mean a person qualifies.'}),
       el('ul',{className:'mem-list'},data.members.map(function(n){ return el('li',{textContent:n}); }))
     ]);
+    var ul=lst.querySelector('.mem-list'), hint=el('span',{className:'hint',textContent:'Scroll the list to see all '+data.members.length+' names'});
+    var up=el('button',{textContent:'\u25B2 Up'}), dn=el('button',{textContent:'\u25BC Down'});
+    up.type='button'; dn.type='button';
+    up.onclick=function(){ ul.scrollBy({top:-200,behavior:'smooth'}); };
+    dn.onclick=function(){ ul.scrollBy({top:200,behavior:'smooth'}); };
+    function upd(){
+      var atEnd=ul.scrollTop+ul.clientHeight>=ul.scrollHeight-4, atTop=ul.scrollTop<=2;
+      hint.textContent=atEnd?'End of list':(atTop?'Scroll down for more \u25BC':'More names below \u25BC');
+      up.style.opacity=atTop?0.4:1; dn.style.opacity=atEnd?0.4:1;
+    }
+    ul.addEventListener('scroll',upd); lst.upd=upd;
+    lst.appendChild(el('div',{className:'mem-nav'},[up,dn,hint]));
     lst.style.display='none';
     var tg=el('button',{className:'ghost',textContent:'See member list ('+data.members.length+')'});
-    tg.onclick=function(){ var open=lst.style.display==='none'; lst.style.display=open?'block':'none'; tg.textContent=open?'Hide member list':'See member list ('+data.members.length+')'; };
+    tg.onclick=function(){ var open=lst.style.display==='none'; lst.style.display=open?'block':'none'; if(open&&lst.upd)lst.upd(); tg.textContent=open?'Hide member list':'See member list ('+data.members.length+')'; };
     nodes[1].appendChild(tg); nodes[1].appendChild(lst);
   }
   data.positions.forEach(function(p){
