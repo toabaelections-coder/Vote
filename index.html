@@ -190,7 +190,7 @@ function nominate(){
   ])];
   if(data.members&&data.members.length){
     var lst=el('div',{className:'mem-box'},[
-      el('p',{className:'note',textContent:'This is the full list of YPG members on file. It does not take the age limit into account, so being on this list does not mean a person qualifies.'}),
+      el('p',{className:'note',textContent:'This list shows YPG members who, as far as the committee knows, meet the age limit. The committee may be wrong, so please check the qualifications above. Every YPG member is eligible to vote.'}),
       el('ul',{className:'mem-list'},data.members.map(function(n){ return el('li',{textContent:n}); }))
     ]);
     var ul=lst.querySelector('.mem-list'), hint=el('span',{className:'hint',textContent:'Scroll the list to see all '+data.members.length+' names'});
