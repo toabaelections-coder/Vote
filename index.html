@@ -33,8 +33,13 @@
   .status .bar i { display:block; height:100%; background:var(--gold); border-radius:6px; transition:width .6s; }
   .status .sub { color:var(--muted); font-size:14px; margin:0; }
   .status.done .big { color:var(--muted); font-size:20px; }
+  button.ghost { background:#fff; color:var(--navy); border:2px solid var(--navy); margin-top:14px; }
+  .mem-box { margin-top:12px; border-top:1px solid #dde3ee; padding-top:10px; }
+  .mem-box .note { font-size:14px; font-style:italic; margin:0 0 8px; }
+  .mem-list { margin:0; padding:0 0 0 22px; max-height:260px; overflow:auto; font-size:15px; line-height:1.7; }
   .qual { margin:10px 0; padding-left:2px; }
-  .qual.intro { font-weight:600; color:var(--navy); }
+  .qual.fine{font-size:13px;font-style:italic;color:#5b6678;margin-top:16px;border-top:1px solid #dde3ee;padding-top:12px}
+.qual.intro { font-weight:600; color:var(--navy); }
   .nom-list { margin:6px 0 0; padding-left:22px; }
   .nom-list li { padding:3px 0; }
   .stage { overflow:hidden; border-radius:14px; }
@@ -177,6 +182,16 @@ function nominate(){
     el('h2',{textContent:'Nominations'}),
     el('p',{className:'note',textContent:'Hello '+data.name+'. Type the full name of the person you nominate. Leave a position blank to skip it, but name at least one person. You can submit once. Only the Electoral Committee sees your nominations.'})
   ])];
+  if(data.members&&data.members.length){
+    var lst=el('div',{className:'mem-box'},[
+      el('p',{className:'note',textContent:'This is the full list of YPG members on file. It does not take the age limit into account, so being on this list does not mean a person qualifies.'}),
+      el('ul',{className:'mem-list'},data.members.map(function(n){ return el('li',{textContent:n}); }))
+    ]);
+    lst.style.display='none';
+    var tg=el('button',{className:'ghost',textContent:'See member list ('+data.members.length+')'});
+    tg.onclick=function(){ var open=lst.style.display==='none'; lst.style.display=open?'block':'none'; tg.textContent=open?'Hide member list':'See member list ('+data.members.length+')'; };
+    nodes[1].appendChild(tg); nodes[1].appendChild(lst);
+  }
   data.positions.forEach(function(p){
     var i=el('input',{type:'text',placeholder:'Full name (optional)',maxLength:100}); inputs.push(i);
     nodes.push(el('div',{className:'card'},[el('h2',{textContent:p}), i]));
@@ -200,7 +215,7 @@ function nominate(){
 function quals(){
   var kids=[el('h2',{textContent:'Qualifications of a Guild Officer'}),
     el('p',{className:'note',textContent:'Hello '+data.name+'. Please read these before you nominate.'})];
-  data.quals.forEach(function(t,i){ kids.push(el('p',{className:'qual'+(i===0?' intro':''),textContent:t})); });
+  data.quals.forEach(function(t,i){ kids.push(el('p',{className:'qual'+(i===0?' intro':'')+(/^\*/.test(t)?' fine':''),textContent:t})); });
   var b=el('button',{textContent:'I have read this. Proceed to nominations'});
   b.onclick=nominate;
   show([statusCard(), el('div',{className:'card'},kids), b]);
