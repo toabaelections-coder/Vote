@@ -34,6 +34,12 @@
   .status .bar i { display:block; height:100%; background:var(--gold); border-radius:6px; transition:width .6s; }
   .status .sub { color:var(--muted); font-size:14px; margin:0; }
   .status.done .big { color:var(--muted); font-size:20px; }
+  .deadline { background:var(--navy); color:#fff; border-radius:12px; padding:14px 16px; margin:12px 0 4px; text-align:center; border-bottom:4px solid var(--gold); }
+  .deadline .lbl { font-size:13px; letter-spacing:1.5px; text-transform:uppercase; color:#f3d98b; font-weight:700; }
+  .deadline .big { color:#fff; font-size:32px; margin:6px 0 4px; }
+  .deadline .when { font-size:15px; color:#e6ebf4; }
+  .deadline.over { background:#5d6778; border-bottom-color:#9aa4b5; }
+  .deadline.over .big { font-size:22px; }
   button.ghost { background:#fff; color:var(--navy); border:2px solid var(--navy); margin-top:14px; }
   .mem-box { margin-top:12px; border-top:1px solid #dde3ee; padding-top:10px; }
   .mem-box .note { font-size:14px; font-style:italic; margin:0 0 8px; }
@@ -131,12 +137,16 @@ function paint(){
       var verb=st.kind==='voting'?'voted':'nominated';
       kids.push(el('h2',{textContent:noun+(st.kind==='voting'?' is ':' are ')+(over?'closed':'open')}));
       if(st.endsAt){
-        if(over){ box.className+=' done'; kids.push(el('div',{className:'big',textContent:st.kind==='voting'?'Voting time is up':'Nomination time is up'})); }
-        else {
-          kids.push(el('p',{className:'sub',textContent:st.kind==='voting'?'Time left to vote:':'Time left to submit your nominations:'}));
-          kids.push(el('div',{className:'big',textContent:fmt(left)}));
-        }
-        kids.push(el('p',{className:'sub',textContent:(over?'Closed ':'Closes ')+new Date(st.endsAt).toLocaleString([],{weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit',timeZoneName:'short'})}));
+        var when=new Date(st.endsAt).toLocaleString([],{weekday:'long',month:'long',day:'numeric',hour:'numeric',minute:'2-digit',timeZoneName:'short'});
+        var what=st.kind==='voting'?'Voting':'Nominations';
+        if(over) kids.push(el('div',{className:'deadline over'},[
+          el('div',{className:'lbl',textContent:what+' ended'}),
+          el('div',{className:'big',textContent:(st.kind==='voting'?'Voting':'Nomination')+' time is up'}),
+          el('div',{className:'when',textContent:when})]));
+        else kids.push(el('div',{className:'deadline'},[
+          el('div',{className:'lbl',textContent:(st.kind==='voting'?'Voting ends in':'Nominations end in')}),
+          el('div',{className:'big',textContent:fmt(left)}),
+          el('div',{className:'when',textContent:when})]));
       }
       var pct=st.total?Math.round(100*st.done/st.total):0;
       kids.push(el('div',{className:'bar'},[el('i',{style:'width:'+pct+'%'})]));
