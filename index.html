@@ -38,6 +38,8 @@
   .deadline .lbl { font-size:13px; letter-spacing:1.5px; text-transform:uppercase; color:#f3d98b; font-weight:700; }
   .deadline .big { color:#fff; font-size:32px; margin:6px 0 4px; }
   .deadline .when { font-size:15px; color:#e6ebf4; }
+  .deadline.urgent { background:#b3261e; border-bottom-color:#7a1812; }
+  .deadline.urgent .lbl { color:#ffd9d4; }
   .deadline.over { background:#5d6778; border-bottom-color:#9aa4b5; }
   .deadline.over .big { font-size:22px; }
   button.ghost { background:#fff; color:var(--navy); border:2px solid var(--navy); margin-top:14px; }
@@ -143,7 +145,7 @@ function paint(){
           el('div',{className:'lbl',textContent:what+' ended'}),
           el('div',{className:'big',textContent:(st.kind==='voting'?'Voting':'Nomination')+' time is up'}),
           el('div',{className:'when',textContent:when})]));
-        else kids.push(el('div',{className:'deadline'},[
+        else kids.push(el('div',{className:'deadline'+(left<=3600000?' urgent':'')},[
           el('div',{className:'lbl',textContent:(st.kind==='voting'?'Voting ends in':'Nominations end in')}),
           el('div',{className:'big',textContent:fmt(left)}),
           el('div',{className:'when',textContent:when})]));
