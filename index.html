@@ -131,8 +131,11 @@ function paint(){
       var verb=st.kind==='voting'?'voted':'nominated';
       kids.push(el('h2',{textContent:noun+(st.kind==='voting'?' is ':' are ')+(over?'closed':'open')}));
       if(st.endsAt){
-        if(over){ box.className+=' done'; kids.push(el('div',{className:'big',textContent:'Time is up'})); }
-        else kids.push(el('div',{className:'big',textContent:fmt(left)}));
+        if(over){ box.className+=' done'; kids.push(el('div',{className:'big',textContent:st.kind==='voting'?'Voting time is up':'Nomination time is up'})); }
+        else {
+          kids.push(el('p',{className:'sub',textContent:st.kind==='voting'?'Time left to vote:':'Time left to submit your nominations:'}));
+          kids.push(el('div',{className:'big',textContent:fmt(left)}));
+        }
         kids.push(el('p',{className:'sub',textContent:(over?'Closed ':'Closes ')+new Date(st.endsAt).toLocaleString([],{weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit',timeZoneName:'short'})}));
       }
       var pct=st.total?Math.round(100*st.done/st.total):0;
